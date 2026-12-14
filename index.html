@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlockWorld 1.0 — Sandbox Voxel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud" class="hidden">
+        <div id="crosshair"></div>
+        <div id="top-hud">
+          <div id="survival-status" class="hud-pill">♥ 20/20 &nbsp; ◆ 20/20 &nbsp; 🛡 0 &nbsp; ★ Nv.0</div>
+          <div id="dimension-badge" class="hud-pill">Mundo Principal · Planícies</div>
+          <div id="weather-badge" class="hud-pill">☀ Limpo</div>
+        </div>
+        <div id="hotbar"></div>
+        <div id="block-label"></div>
+        <div id="pause-hint">1-9/0/-/=: barra · E: inventário · Clique dir.: interagir/colocar · T: chat/comandos · ESC: pausar</div>
+
+        <!-- Chat & Comandos -->
+        <div id="chat-box" class="chat-box">
+          <div id="chat-messages" class="chat-messages"></div>
+          <div id="chat-input-row" class="chat-input-row hidden">
+            <input id="chat-input" type="text" placeholder="Digite mensagem ou /comando (ex: /help)..." autocomplete="off" />
+            <div id="chat-suggestions" class="chat-suggestions hidden"></div>
+          </div>
+        </div>
+
+        <!-- Inventário Sobrevivência / Criativo -->
+        <section id="inventory-panel" class="modal-panel hidden" aria-label="Inventário">
+          <div class="modal-header">
+            <h2 id="inventory-title">Inventário</h2>
+            <div class="header-actions">
+              <button id="btn-toggle-recipe-book" class="btn btn-small">📖 Livro de Receitas</button>
+              <button id="inventory-close" class="btn btn-small">Fechar (E)</button>
+            </div>
+          </div>
+
+          <div class="inventory-layout">
+            <!-- Coluna Esquerda: Armadura e Personagem -->
+            <div id="character-column" class="character-column">
+              <div class="armor-slots" id="armor-slots"></div>
+              <div class="character-preview">
+                <div class="char-avatar">
+                  <div class="char-head"></div>
+                  <div class="char-body"></div>
+                  <div class="char-legs"></div>
+                </div>
+                <div id="char-stats" class="char-stats">Defesa: 0<br/>Modo: Sobrevivência</div>
+              </div>
+              <div class="mini-craft-box">
+                <h4>Fabricação 2×2</h4>
+                <div id="mini-craft-grid" class="craft-grid-2x2"></div>
+                <div class="craft-result-row">
+                  <span>→</span>
+                  <div id="mini-craft-output" class="slot result-slot" title="Resultado"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Coluna Central: Catálogo / Mochila / Barra Rápida -->
+            <div class="inventory-main">
+              <div id="creative-tabs" class="creative-tabs hidden">
+                <button class="tab-btn active" data-cat="all">Todos</button>
+                <button class="tab-btn" data-cat="blocos">Construção</button>
+                <button class="tab-btn" data-cat="natureza">Natureza</button>
+                <button class="tab-btn" data-cat="ferramentas">Ferramentas</button>
+                <button class="tab-btn" data-cat="combate">Combate & Armaduras</button>
+                <button class="tab-btn" data-cat="comida">Comida</button>
+                <button class="tab-btn" data-cat="utilidades">Utilidades & Mecanismos</button>
+                <input id="inventory-search" type="search" placeholder="Buscar item..." />
+              </div>
+              <p id="inventory-help" class="help-text">Clique esquerdo: pegar/colocar pilha · Clique direito: dividir/colocar 1 · Shift+Clique: enviar para barra rápida.</p>
+              <div id="inventory-items" class="inventory-grid"></div>
+              <div class="hotbar-mirror-label">Barra Rápida (12 espaços)</div>
+              <div id="inventory-hotbar-mirror" class="hotbar-mirror"></div>
+            </div>
+
+            <!-- Coluna Direita: Livro de Receitas -->
+            <div id="recipe-book-drawer" class="recipe-book-drawer hidden">
+              <div class="rb-header">
+                <h4>Livro de Receitas</h4>
+                <input id="recipe-search" type="search" placeholder="Filtrar receita..." />
+              </div>
+              <div id="crafting-recipes" class="crafting-recipes"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mesa de Trabalho 3x3 Exclusiva -->
+        <section id="crafting-table-panel" class="modal-panel hidden" aria-label="Mesa de Trabalho">
+          <div class="modal-header">
+            <h2>Mesa de Trabalho (3×3)</h2>
+            <div class="header-actions">
+              <button id="ct-toggle-recipes" class="btn btn-small">📖 Receitas</button>
+              <button id="ct-close" class="btn btn-small">Fechar (ESC)</button>
+            </div>
+          </div>
+          <div class="workbench-layout">
+            <div class="workbench-area">
+              <div id="ct-grid" class="craft-grid-3x3"></div>
+              <div class="craft-arrow">➔</div>
+              <div class="ct-output-box">
+                <div id="ct-output" class="slot result-slot large-slot"></div>
+                <div id="ct-output-name" class="ct-output-name">Vazio</div>
+                <div class="ct-actions">
+                  <button id="ct-craft-one" class="btn btn-small btn-primary" disabled>Fabricar 1</button>
+                  <button id="ct-craft-all" class="btn btn-small" disabled>Fabricar Tudo</button>
+                </div>
+              </div>
+            </div>
+            <div id="ct-recipes-list" class="crafting-recipes"></div>
+          </div>
+          <div class="hotbar-mirror-label">Seus Recursos Disponíveis</div>
+          <div id="ct-inventory-strip" class="inventory-grid compact-grid"></div>
+        </section>
+
+        <!-- Baú -->
+        <section id="chest-panel" class="modal-panel hidden" aria-label="Baú">
+          <div class="modal-header">
+            <h2 id="chest-title">Baú</h2>
+            <button id="chest-close" class="btn btn-small">Fechar (ESC)</button>
+          </div>
+          <p class="help-text">Clique em um item do baú para transferir para o inventário ou clique em um item seu abaixo para guardar.</p>
+          <div id="chest-grid" class="inventory-grid chest-grid"></div>
+          <div class="hotbar-mirror-label">Seu Inventário</div>
+          <div id="chest-player-inv" class="inventory-grid compact-grid"></div>
+        </section>
+
+        <!-- Fornalha -->
+        <section id="furnace-panel" class="modal-panel hidden" aria-label="Fornalha">
+          <div class="modal-header">
+            <h2>Fornalha</h2>
+            <button id="furnace-close" class="btn btn-small">Fechar (ESC)</button>
+          </div>
+          <div class="furnace-layout">
+            <div class="furnace-slots">
+              <div class="f-col">
+                <span>Ingrediente</span>
+                <div id="furnace-input" class="slot large-slot"></div>
+              </div>
+              <div class="f-col">
+                <span>Combustível</span>
+                <div id="furnace-fuel" class="slot large-slot"></div>
+              </div>
+              <div class="f-progress">
+                <div id="furnace-flame">🔥 0%</div>
+                <div class="progress-track"><div id="furnace-bar" class="progress-fill"></div></div>
+              </div>
+              <div class="f-col">
+                <span>Resultado</span>
+                <div id="furnace-output" class="slot large-slot"></div>
+              </div>
+            </div>
+            <p class="help-text">Clique nos itens abaixo para abastecer ingrediente (minérios, areia, carne crua) ou combustível (troncos, tábuas, carvão, gravetos).</p>
+            <div id="furnace-player-inv" class="inventory-grid compact-grid"></div>
+          </div>
+        </section>
+
+        <!-- Tooltip -->
+        <div id="item-tooltip" class="item-tooltip hidden"></div>
+      </div>
+
+      <!-- Menu Principal -->
+      <div id="menu-screen" class="screen">
+        <div class="menu-panel">
+          <h1 class="game-title">BlockWorld 1.0</h1>
+          <p class="game-subtitle">sandbox voxel de sobrevivência, construção, dimensões e comandos</p>
+          <div class="menu-buttons">
+            <button id="btn-new-world" class="btn btn-primary">Novo Mundo</button>
+            <button id="btn-continue" class="btn" disabled>Continuar Último Mundo</button>
+            <button id="btn-worlds" class="btn">Gerenciar Mundos</button>
+            <button id="btn-settings" class="btn">Configurações</button>
+          </div>
+
+          <div id="new-world-options" class="subpanel hidden">
+            <label for="world-name-input">Nome do Mundo</label>
+            <input id="world-name-input" type="text" maxlength="32" placeholder="Meu Mundo Voxel" />
+            <div class="two-cols">
+              <div>
+                <label for="game-mode">Modo de Jogo</label>
+                <select id="game-mode">
+                  <option value="survival">Sobrevivência</option>
+                  <option value="creative">Criativo</option>
+                  <option value="adventure">Aventura</option>
+                  <option value="spectator">Espectador</option>
+                  <option value="hardcore">Hardcore (Morte Permanente)</option>
+                </select>
+              </div>
+              <div>
+                <label for="difficulty-select">Dificuldade</label>
+                <select id="difficulty-select">
+                  <option value="peaceful">Pacífico</option>
+                  <option value="easy">Fácil</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="hard">Difícil</option>
+                </select>
+              </div>
+            </div>
+            <div class="two-cols">
+              <div>
+                <label for="seed-input">Semente (opcional)</label>
+                <input id="seed-input" type="text" maxlength="24" placeholder="aleatória se vazio" />
+              </div>
+              <div>
+                <label for="cheats-select">Comandos (/)</label>
+                <select id="cheats-select">
+                  <option value="true" selected>Permitidos</option>
+                  <option value="false">Desativados</option>
+                </select>
+              </div>
+            </div>
+            <div class="seed-actions">
+              <button id="btn-create-world" class="btn btn-primary">Criar e Jogar</button>
+              <button id="btn-cancel-new" class="btn btn-ghost">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="worlds-list-panel" class="subpanel hidden">
+            <h3>Mundos Salvos</h3>
+            <div id="worlds-list" class="worlds-list"></div>
+            <button id="btn-close-worlds" class="btn btn-ghost">Fechar</button>
+          </div>
+        </div>
+        <p id="menu-status" class="status-line menu-status"></p>
+      </div>
+
+      <!-- Configurações -->
+      <div id="settings-screen" class="screen hidden">
+        <div class="menu-panel">
+          <h2 class="panel-title">Configurações</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <label for="set-sensitivity">Sensibilidade do mouse</label>
+              <input id="set-sensitivity" type="range" min="20" max="200" step="5" />
+              <span id="sensitivity-value" class="setting-value"></span>
+            </div>
+            <div class="setting-row">
+              <label for="set-render">Distância de visão</label>
+              <input id="set-render" type="range" min="48" max="224" step="16" />
+              <span id="render-value" class="setting-value"></span>
+            </div>
+            <div class="setting-row">
+              <label for="set-fog">Névoa de distância</label>
+              <button id="set-fog" class="btn btn-small" role="switch" aria-checked="true">Ligada</button>
+            </div>
+            <div class="setting-row">
+              <label for="set-sound">Efeitos sonoros (WebAudio)</label>
+              <button id="set-sound" class="btn btn-small" role="switch" aria-checked="true">Ligado</button>
+            </div>
+            <div class="setting-row">
+              <label for="set-fullscreen">Modo de tela</label>
+              <button id="set-fullscreen" class="btn btn-small">Janela</button>
+            </div>
+          </div>
+          <div class="seed-actions">
+            <button id="btn-settings-back" class="btn btn-primary">Voltar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pausa -->
+      <div id="pause-screen" class="screen hidden">
+        <div class="menu-panel">
+          <h2 class="panel-title">Jogo Pausado</h2>
+          <div id="pause-achievements" class="pause-achievements"></div>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary">Continuar</button>
+            <button id="btn-save-manual" class="btn">Salvar Agora</button>
+            <button id="btn-pause-settings" class="btn">Configurações</button>
+            <button id="btn-quit-to-menu" class="btn">Salvar e Sair para o Menu</button>
+          </div>
+          <p id="pause-status" class="status-line"></p>
+        </div>
+      </div>
+
+      <!-- Tela de Morte -->
+      <div id="death-screen" class="screen hidden">
+        <div class="menu-panel death-panel">
+          <h2 class="panel-title">Você Morreu!</h2>
+          <p id="death-reason" class="status-line">Sua vida chegou a zero.</p>
+          <div class="menu-buttons">
+            <button id="btn-respawn" class="btn btn-primary">Renascer no Ponto de Nascimento</button>
+            <button id="btn-death-menu" class="btn">Sair para o Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Carregamento -->
+      <div id="loading-screen" class="screen hidden">
+        <div class="menu-panel">
+          <h2 class="panel-title">Gerando mundo…</h2>
+          <div class="loading-bar"><div id="loading-fill"></div></div>
+          <p id="loading-status" class="status-line">preparando o terreno</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
